@@ -55,6 +55,15 @@ export class AvatarStage {
     private readonly loadSdk: () => Promise<Sdk> = () => import("@anam-ai/js-sdk"),
   ) {}
 
+  private state: AvatarState = { status: "off", key: null };
+
+  /** Reports state changes only, so idle calls (e.g. stop() at unmount) stay quiet. */
+  private emit(next: AvatarState) {
+    if (next.status === this.state.status && next.key === this.state.key) return;
+    this.state = next;
+    this.onState(next);
+  }
+
   setMode(mode: AvatarMode) {
     this.mode = mode;
   }
@@ -130,7 +139,7 @@ export class AvatarStage {
       live.closed = true;
       await live.client.stopStreaming().catch(() => undefined);
     }
-    this.onState({ status: this.available ? "off" : "unavailable", key: null });
+    this.emit({ status: this.available ? "off" : "unavailable", key: null });
   }
 
   private sdkModule(): Promise<Sdk> {
@@ -142,7 +151,7 @@ export class AvatarStage {
     live.closed = true;
     if (this.live === live) {
       this.live = null;
-      this.onState({ status: this.available ? "off" : "unavailable", key: null });
+      this.emit({ status: this.available ? "off" : "unavailable", key: null });
     }
   }
 
@@ -165,13 +174,13 @@ export class AvatarStage {
       await current.client.stopStreaming().catch(() => undefined);
     }
     if (mine !== this.generation) return null;
-    this.onState({ status: "connecting", key });
+    this.emit({ status: "connecting", key });
 
     let client: AnamClient | null = null;
     try {
       const [sdk, session] = await Promise.all([this.sdkModule(), this.mint(persona)]);
       if (mine !== this.generation) {
-        this.onState({ status: "off", key: null });
+        this.emit({ status: "off", key: null });
         return null;
       }
       client = sdk.createClient(session.sessionToken, {
@@ -200,14 +209,14 @@ export class AvatarStage {
       this.failures = 0;
       if (live.closed) return null;
       this.live = live;
-      this.onState({ status: "live", key });
+      this.emit({ status: "live", key });
       // Skipped while connecting: keep the session for the next turn.
       return mine === this.generation ? live : null;
     } catch (e) {
       this.failures++;
       await client?.stopStreaming().catch(() => undefined);
       console.warn("[avatar] could not start the video interviewer", e);
-      this.onState({ status: this.available ? "off" : "unavailable", key: null });
+      this.emit({ status: this.available ? "off" : "unavailable", key: null });
       return null;
     }
   }

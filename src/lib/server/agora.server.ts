@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto";
-import { RtcRole, RtcTokenBuilder } from "agora-token";
+// agora-token is CommonJS: Node's ESM loader (Vite dev) only offers its default export.
+import agoraToken from "agora-token";
 
 /**
  * Server-only Agora helpers: RTC tokens signed with the App Certificate, and
@@ -13,6 +14,8 @@ const REQUEST_TIMEOUT_MS = 10_000;
 const TOKEN_SECONDS = 2 * 60 * 60;
 /** The speech-to-text bot's uid. Candidates get uids well above it. */
 export const STT_BOT_UID = 1001;
+
+const { RtcRole, RtcTokenBuilder } = agoraToken;
 
 export class RealtimeUnavailableError extends Error {
   constructor(reason: string) {
