@@ -130,7 +130,8 @@ export function useRoomMedia(interviewId: string) {
         .catch((e: unknown) => {
           console.warn("[rtc] could not join the room", e);
           setCamera("error");
-          setMic("error");
+          // Voice answers still work through the browser's own recogniser.
+          setMic("off");
         });
     });
   }, [prepare, startTranscription]);

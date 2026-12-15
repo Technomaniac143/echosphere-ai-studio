@@ -77,7 +77,7 @@ export function AvatarStageView({
 
 const CAMERA_COPY: Record<DeviceState, string> = {
   off: "Camera off",
-  pending: "Allow camera access",
+  pending: "Starting camera…",
   on: "",
   blocked: "Camera blocked in your browser",
   missing: "No camera found",

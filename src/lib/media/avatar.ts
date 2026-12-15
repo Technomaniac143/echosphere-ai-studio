@@ -26,7 +26,7 @@ export type SpeakResult = "spoken" | "skipped" | "unavailable";
 
 type Sdk = typeof import("@anam-ai/js-sdk");
 
-const CONNECT_TIMEOUT_MS = 20_000;
+const CONNECT_TIMEOUT_MS = 12_000;
 /** Open a fresh session when less than this is left of the current one. */
 const SESSION_HEADROOM_MS = 45_000;
 /** After this many failed connections in a row, stop trying for this interview. */

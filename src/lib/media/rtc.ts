@@ -13,6 +13,8 @@ import type {
 import type { RoomMedia } from "@/lib/types";
 import { decodeCaption, type Caption } from "./captions";
 
+const JOIN_TIMEOUT_MS = 15_000;
+
 /** Permission/device state shown on the self-view tile. */
 export type DeviceState = "off" | "pending" | "on" | "blocked" | "missing" | "error";
 
@@ -59,13 +61,30 @@ export async function joinRtc(
     });
   });
 
-  await client.join(info.appId, info.channel, info.token, info.uid);
+  handlers.onCamera("pending");
+  handlers.onMic("pending");
+  // Agora retries a blocked network for a long time; give up and fall back sooner.
+  const joined = client.join(info.appId, info.channel, info.token, info.uid);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      joined,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("join timed out")), JOIN_TIMEOUT_MS);
+      }),
+    ]);
+  } catch (e) {
+    client.removeAllListeners();
+    void client.leave().catch(() => undefined);
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
 
   let camera: ICameraVideoTrack | null = null;
   let mic: IMicrophoneAudioTrack | null = null;
 
   // Camera and microphone are requested separately so one refusal never blocks the other.
-  handlers.onMic("pending");
   try {
     mic = await AgoraRTC.createMicrophoneAudioTrack({ AEC: true, ANS: true, AGC: true });
     await mic.setMuted(true);

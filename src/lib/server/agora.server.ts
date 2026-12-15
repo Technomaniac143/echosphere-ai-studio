@@ -52,7 +52,7 @@ export function rtcToken(channel: string, uid: number): string {
   const certificate = env("AGORA_APP_CERTIFICATE");
   if (!appId || !certificate) throw new RealtimeUnavailableError("not configured");
   // Both expiries are durations in seconds from now (AccessToken2).
-  return RtcTokenBuilder.buildTokenWithUid(
+  const token = RtcTokenBuilder.buildTokenWithUid(
     appId,
     certificate,
     channel,
@@ -61,6 +61,9 @@ export function rtcToken(channel: string, uid: number): string {
     TOKEN_SECONDS,
     TOKEN_SECONDS,
   );
+  // The builder returns "" instead of throwing when the App ID or certificate is malformed.
+  if (!token) throw new RealtimeUnavailableError("invalid App ID or certificate");
+  return token;
 }
 
 export function rtcJoinInfo(interviewId: string) {
