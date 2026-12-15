@@ -23,6 +23,8 @@ import {
   violetButton,
   type EchoMode,
 } from "@/components/brand";
+import { AvatarStageView, SelfView } from "@/components/interview/live-stage";
+import { useRoomMedia, type RoomMediaState } from "@/hooks/use-room-media";
 import { PERSONAS } from "@/lib/personas";
 import { endInterview, getInterview, panelTurn } from "@/lib/api/interviews.functions";
 import { listen, speak, speechSupport, stopSpeaking, type Listener } from "@/lib/speech";
@@ -83,6 +85,10 @@ function Room({ interview }: { interview: InterviewDetail }) {
   const nextTurn = useServerFn(panelTurn);
   const finish = useServerFn(endInterview);
   const support = useRef(speechSupport()).current;
+  const media = useRoomMedia(interview.id);
+  const { transcription } = media.state;
+  /** Voice answers: Agora speech-to-text when available, else the browser's recogniser. */
+  const canDictate = support.listen || transcription;
 
   const [turns, setTurns] = useState<Turn[]>(interview.turns);
   const [asked, setAsked] = useState(interview.questionsAsked);
@@ -102,7 +108,20 @@ function Room({ interview }: { interview: InterviewDetail }) {
   const current = [...turns].reverse().find((t) => t.speaker === "panel") ?? null;
   const activePersona = current?.persona ?? interview.plan.panel[0]!.persona;
   const persona = PERSONAS[activePersona];
+  const focus = interview.plan.panel.find((m) => m.persona === activePersona)?.focus;
   const finished = interview.status === "completed" || interview.status === "abandoned";
+
+  // Agora speech-to-text came online: voice answers work in any browser now.
+  useEffect(() => {
+    if (transcription) setMicOn(true);
+  }, [transcription]);
+
+  /** Stops the panel mid-sentence, whichever voice is speaking. */
+  const { interrupt, dictate, speak: avatarSpeak, leave } = media;
+  const hush = useCallback(() => {
+    interrupt();
+    stopSpeaking();
+  }, [interrupt]);
 
   const stopListening = useCallback(() => {
     listener.current?.stop();
@@ -112,17 +131,18 @@ function Room({ interview }: { interview: InterviewDetail }) {
 
   const startListening = useCallback(() => {
     if (listener.current) return;
-    const handle = listen({
+    const handlers = {
       onText: setAnswer,
-      onError: (message) => {
+      onError: (message: string) => {
         setError(message);
         listener.current = null;
         setListening(false);
       },
-    });
+    };
+    const handle = dictate(handlers) ?? listen(handlers);
     listener.current = handle;
     setListening(!!handle);
-  }, []);
+  }, [dictate]);
 
   useEffect(
     () => () => {
@@ -132,9 +152,20 @@ function Room({ interview }: { interview: InterviewDetail }) {
     [stopListening],
   );
 
+  /** Shows the panelist on video, or speaks with the browser voice when no avatar can. */
+  const voice = useCallback(
+    async (turn: Turn) => {
+      const persona = turn.persona ?? "alex";
+      const result = await avatarSpeak(persona, turn.content);
+      if (result === "unavailable") await speak(turn.content, PERSONAS[persona]);
+    },
+    [avatarSpeak],
+  );
+
   const wrapUp = useCallback(async () => {
     stopListening();
     setPhase("finishing");
+    void leave();
     try {
       const { status } = await finish({ data: { interviewId: interview.id } });
       await queryClient.invalidateQueries({ queryKey: ["interviews"] });
@@ -147,7 +178,7 @@ function Room({ interview }: { interview: InterviewDetail }) {
       setError(errorMessage(e));
       setPhase("answering");
     }
-  }, [finish, interview.id, navigate, queryClient, stopListening]);
+  }, [finish, interview.id, leave, navigate, queryClient, stopListening]);
 
   /** Shows (and speaks) a panel turn, then hands the floor to the candidate. */
   const present = useCallback(
@@ -156,7 +187,7 @@ function Room({ interview }: { interview: InterviewDetail }) {
       setClosing(done);
       setAnswer("");
       setPhase("speaking");
-      if (voiceOn) await speak(turn.content, PERSONAS[turn.persona ?? "alex"]);
+      if (voiceOn) await voice(turn);
       // Without voice, give the candidate time to read the closing remark.
       else if (done) await new Promise((resolve) => setTimeout(resolve, 4000));
       if (token !== presentToken.current) return; // the candidate already moved on
@@ -165,9 +196,9 @@ function Room({ interview }: { interview: InterviewDetail }) {
         return;
       }
       setPhase("answering");
-      if (micOn && support.listen) startListening();
+      if (micOn) startListening();
     },
-    [micOn, startListening, support.listen, voiceOn, wrapUp],
+    [micOn, startListening, voice, voiceOn, wrapUp],
   );
 
   const advance = useCallback(
@@ -213,7 +244,7 @@ function Room({ interview }: { interview: InterviewDetail }) {
     const text = answer.trim();
     if (!text || !canAnswer) return;
     presentToken.current++;
-    stopSpeaking();
+    hush();
     stopListening();
     void advance(text);
   }
@@ -229,7 +260,7 @@ function Room({ interview }: { interview: InterviewDetail }) {
   }
 
   function toggleVoice() {
-    if (voiceOn) stopSpeaking();
+    if (voiceOn) hush();
     setVoiceOn((v) => !v);
   }
 
@@ -337,30 +368,52 @@ function Room({ interview }: { interview: InterviewDetail }) {
               </span>
             </div>
 
-            <div className="border border-white/20 bg-[#20192a] p-5 shadow-[10px_10px_0_#f2dc47] md:p-8">
-              <div className="flex items-center gap-4 border-b border-white/10 pb-5">
-                <EchoOrb mode={orbMode} />
-                <div>
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-[#cbbddd]">
-                    {persona.name} · {persona.title}
-                  </p>
-                  <p className="mt-1 text-sm text-white/60">
-                    {interview.plan.panel.find((m) => m.persona === activePersona)?.focus}
-                  </p>
-                </div>
-              </div>
+            <div className="relative border border-white/20 bg-[#20192a] p-5 shadow-[10px_10px_0_#f2dc47] md:p-8">
+              {media.state.rtcEnabled && (
+                <SelfView
+                  viewRef={media.selfViewRef}
+                  camera={media.state.camera}
+                  mic={media.state.mic}
+                  micLive={listening}
+                  onToggleCamera={() => media.setCameraOn(media.state.camera !== "on")}
+                  className="right-8 top-8 md:right-11 md:top-11"
+                />
+              )}
 
-              <div className="min-h-40 py-8">
+              {media.state.avatarEnabled ? (
+                <AvatarStageView
+                  persona={activePersona}
+                  avatar={media.state.avatar}
+                  mode={orbMode}
+                  focus={focus}
+                />
+              ) : (
+                <div className="flex min-h-16 items-center gap-4 border-b border-white/10 pb-5">
+                  <EchoOrb mode={orbMode} />
+                  <div className={cn(media.state.rtcEnabled && "pr-36 sm:pr-48")}>
+                    <p className="font-mono text-[10px] uppercase tracking-widest text-[#cbbddd]">
+                      {persona.name} · {persona.title}
+                    </p>
+                    <p className="mt-1 text-sm text-white/60">{focus}</p>
+                  </div>
+                </div>
+              )}
+
+              <div className={cn("py-8", media.state.avatarEnabled ? "min-h-28" : "min-h-40")}>
                 {phase === "lobby" ? (
                   <Lobby
                     interview={interview}
                     resuming={turns.length > 0}
                     voice={support}
-                    onStart={() =>
-                      current && turns.at(-1)?.speaker === "panel"
-                        ? void present(current, asked > interview.questionCount)
-                        : void advance()
-                    }
+                    live={media.state}
+                    onStart={() => {
+                      // Ask for camera/mic and open the media room inside the click,
+                      // so the browser allows the avatar's audio to play.
+                      void media.connect();
+                      if (current && turns.at(-1)?.speaker === "panel") {
+                        void present(current, asked > interview.questionCount);
+                      } else void advance();
+                    }}
                   />
                 ) : phase === "thinking" && !current ? (
                   <p className="flex items-center gap-3 text-xl text-white/70">
@@ -413,7 +466,7 @@ function Room({ interview }: { interview: InterviewDetail }) {
                   maxLength={6000}
                   placeholder={
                     canAnswer
-                      ? support.listen
+                      ? canDictate
                         ? "Speak your answer, or type it here…"
                         : "Type your answer here…"
                       : ""
@@ -424,8 +477,8 @@ function Room({ interview }: { interview: InterviewDetail }) {
                   <Button
                     type="button"
                     onClick={toggleMic}
-                    disabled={!support.listen || !canAnswer}
-                    title={support.listen ? undefined : "Voice input needs Chrome or Edge"}
+                    disabled={!canDictate || !canAnswer}
+                    title={canDictate ? undefined : "Voice input needs Chrome or Edge"}
                     className={cn(
                       "rounded-none",
                       listening
@@ -439,7 +492,7 @@ function Room({ interview }: { interview: InterviewDetail }) {
                   {phase === "speaking" && voiceOn ? (
                     <button
                       type="button"
-                      onClick={() => stopSpeaking()}
+                      onClick={hush}
                       className="text-xs text-white/60 underline-offset-4 hover:text-white hover:underline"
                     >
                       Skip to my answer
@@ -520,7 +573,7 @@ function Room({ interview }: { interview: InterviewDetail }) {
                 className={violetButton}
                 onClick={() => {
                   setConfirmEnd(false);
-                  stopSpeaking();
+                  hush();
                   void wrapUp();
                 }}
               >
@@ -538,13 +591,18 @@ function Lobby({
   interview,
   resuming,
   voice,
+  live,
   onStart,
 }: {
   interview: InterviewDetail;
   resuming: boolean;
   voice: { speak: boolean; listen: boolean };
+  live: RoomMediaState;
   onStart: () => void;
 }) {
+  const panelIntro = live.avatarEnabled
+    ? "Your panel appears on video and asks each question aloud."
+    : "The panel speaks each question aloud.";
   return (
     <div>
       <p className="text-2xl leading-snug md:text-3xl">
@@ -553,11 +611,13 @@ function Lobby({
           : `Your ${interview.company} panel is ready.`}
       </p>
       <p className="mt-3 text-sm text-white/60">
-        {voice.listen
-          ? "The panel speaks each question aloud and listens to your answer. Allow microphone access when your browser asks."
-          : voice.speak
-            ? "The panel speaks each question aloud. Voice answers need Chrome or Edge, so type your answers here."
-            : "Read each question and type your answers."}
+        {live.rtcEnabled
+          ? `${panelIntro} Answer by voice or by typing. Allow camera and microphone access when your browser asks.`
+          : voice.listen
+            ? `${panelIntro} Answer by voice or by typing. Allow microphone access when your browser asks.`
+            : voice.speak || live.avatarEnabled
+              ? `${panelIntro} Voice answers need Chrome or Edge, so type your answers here.`
+              : "Read each question and type your answers."}
       </p>
       <Button onClick={onStart} className={cn(violetButton, "mt-6")}>
         {resuming ? "Resume interview" : "Start interview"} <ArrowRight />
