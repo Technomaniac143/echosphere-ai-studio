@@ -1,26 +1,13 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 
+/** Layout for every signed-in page: redirects to /auth without a session. */
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
-    try {
-      const { data, error } = await supabase.auth.getUser();
-      if (!error && data?.user) {
-        return { user: data.user };
-      }
-    } catch (e) {
-      console.warn("Supabase auth check failed, checking demo fallback", e);
-    }
-
-    if (typeof window !== "undefined") {
-      const isDemo = localStorage.getItem("echosphere_demo_user") === "true";
-      if (isDemo) {
-        return { user: { id: "demo-user-id", email: "candidate@echosphere.ai" } };
-      }
-    }
-
-    throw redirect({ to: "/auth" });
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) throw redirect({ to: "/auth" });
+    return { user: data.session.user };
   },
-  component: () => <Outlet />,
+  component: Outlet,
 });

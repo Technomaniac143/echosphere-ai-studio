@@ -1,19 +1,27 @@
 services:
   - type: web
-    name: echosphere-ai-studio
-    env: node
-    buildCommand: npm install && npm run build
+    name: echosphere
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
     startCommand: npm start
+    healthCheckPath: /
     envVars:
       - key: NODE_VERSION
-        value: 20.18.0
+        value: 22.12.0
       - key: NITRO_PRESET
         value: node-server
+      # Public Supabase values: needed at build time (baked into the browser bundle).
       - key: VITE_SUPABASE_URL
         sync: false
       - key: VITE_SUPABASE_PUBLISHABLE_KEY
         sync: false
+      # Server-side secrets.
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: GEMINI_API_KEY
         sync: false

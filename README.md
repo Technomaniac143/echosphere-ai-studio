@@ -1,669 +1,128 @@
 # EchoSphere
 
-## AI Interview Operating Environment
+> _Every answer shapes the next question._
 
-> **Tagline:** _Where Every Answer Shapes the Next Question_
-> **Core Architecture:** Voice-First Intelligent Interview System with Dynamic Multi-Persona Orchestration
+EchoSphere runs realistic mock interviews with a coordinated AI panel. A candidate
+picks a target (or lets their resume suggest one), a panel of specialised
+interviewers questions them in one continuous conversation, and they leave with
+an evidence-backed report and a practice plan.
 
----
-
-## 1. System Overview
-
-EchoSphere is an adaptive AI interview platform where specialized interviewer personas coordinate throughout a single interview session.
-
-Voice is the primary interaction layer. An ambient AI assistant provides:
-
-- Interface navigation
-- Contextual workspace control
-- Interview assistance
-- Real-time evidence capture
-- Adaptive persona orchestration
-
-The system continuously transforms candidate responses into interview context, selects the appropriate interviewer persona, generates the next question, and captures evidence for assessment.
-
----
-
-## 2. Runtime State Flow
-
-```mermaid
-stateDiagram-v2
-    [*] --> ContextSynthesis: Candidate Voice Input
-
-    ContextSynthesis --> PersonaRouter: Update Context
-
-    state PersonaRouter {
-        [*] --> EvaluateDomain
-
-        EvaluateDomain --> Alex_Tech: Systems / Scalability / Depth
-        EvaluateDomain --> Maya_Product: Tradeoffs / User Empathy
-        EvaluateDomain --> Daniel_Hiring: Leadership / Ownership
-        EvaluateDomain --> Sophia_Behavioral: Situations / Conflict
-        EvaluateDomain --> Jordan_Roleplay: Ambiguity / Stakeholders
-    }
-
-    Alex_Tech --> QuestionGeneration: Context Tokens
-    Maya_Product --> QuestionGeneration: Context Tokens
-    Daniel_Hiring --> QuestionGeneration: Context Tokens
-    Sophia_Behavioral --> QuestionGeneration: Context Tokens
-    Jordan_Roleplay --> QuestionGeneration: Context Tokens
-
-    QuestionGeneration --> ActiveVoiceSession: Generate + Stream Audio
-
-    ActiveVoiceSession --> ContextSynthesis: Candidate Audio
-    ActiveVoiceSession --> EvidenceLedger: Diagnostic Artifacts
-
-    EvidenceLedger --> FinalReport: Session Completed
-
-    FinalReport --> [*]
-```
-
-### Runtime loop
-
-```text
-Candidate Answer
-       ↓
-Context Synthesis
-       ↓
-Persona Routing
-       ↓
-Question Generation
-       ↓
-AI Voice Response
-       ↓
-Evidence Capture
-       ↓
-Candidate Answer
-       ↺
-```
-
-The loop continues until the interview session is complete.
-
----
-
-# 3. Complete Product Architecture
-
-The complete experience is divided into three major stages.
-
-```mermaid
-flowchart TD
-    subgraph Intake["Stage 1 — Pre-Flight & Intake"]
-        A[Candidate Portal]
-        B[5-Step Interview Setup]
-        C[Candidate Dossier]
-        D[Hardware & Network Diagnostics]
-        E[Acoustic Calibration]
-        F[Readiness Verification]
-
-        A --> B
-        B --> C
-        C --> D
-        D --> E
-        E --> F
-    end
-
-    subgraph Runtime["Stage 2 — Live Interview Environment"]
-        G[Live Interview Workspace]
-        H[Central AI Persona]
-        I[Floating Candidate PiP]
-        J[Echo Voice Controller]
-        K[Context Drawer]
-
-        G <--> H
-        G <--> I
-        G <--> J
-        G <--> K
-    end
-
-    subgraph Evaluation["Stage 3 — Evidence & Assessment"]
-        L[Evidence-Backed Report]
-        M[Panel Disagreement Matrix]
-        N[Competency Roadmap]
-
-        L --> M
-        L --> N
-    end
-
-    F --> G
-    G --> L
-    N --> B
-```
-
----
-
-# 4. Candidate Setup Pipeline
-
-The setup process remains a mandatory five-step configuration flow.
+## The candidate journey
 
 ```mermaid
 flowchart LR
-    S1["01<br/>Company"]
-    S2["02<br/>Role"]
-    S3["03<br/>Domain Focus"]
-    S4["04<br/>AI Panel Plan"]
-    S5["05<br/>Confirm"]
-
-    S1 --> S2
-    S2 --> S3
-    S3 --> S4
-    S4 --> S5
+    A[Sign up] --> B{Resume?}
+    B -->|Upload PDF| C[AI suggests<br/>company + role]
+    B -->|Skip| D[Type company + role]
+    C --> E[AI drafts the<br/>interview plan]
+    D --> E
+    E --> F[Live interview<br/>with the panel]
+    F --> G[Report: scores,<br/>evidence, tips]
+    G --> H[Practice roadmap]
+    H -->|Practice again| B
 ```
 
-## Step 1 — Company
+1. **Target** — upload a resume for three tailored company/role suggestions, or enter any company and role, and pick a difficulty.
+2. **Plan** — Gemini chooses the panel members that match how that company interviews for that role, their focus and their share of the time.
+3. **Interview** — a server-side _panel director_ decides, turn by turn, which persona speaks next: it follows up on vague answers and hands off to the persona whose area is least covered. Questions are spoken aloud and answers can be spoken or typed.
+4. **Report** — each panelist scores the candidate from their own angle with quoted evidence. The overall score is the time-weighted average, computed on the server. Panel disagreements, strengths, lost points, concrete tips and a practice roadmap follow.
 
-The candidate selects the target company.
+## The panel
 
-## Step 2 — Role
+| Persona | Role | Evaluates |
+| --- | --- | --- |
+| Alex | Technical Interviewer | Technical depth, system design, trade-offs |
+| Maya | Product Manager | Product sense, user empathy, prioritisation |
+| Daniel | Hiring Manager | Ownership, motivation, role fit |
+| Sophia | Behavioral Interviewer | Past behaviour, collaboration, conflict (STAR) |
+| Jordan | Customer / Role-play | Ambiguity and stakeholders, in character |
 
-The candidate selects the target role.
+Personas are defined once in [`src/lib/personas.ts`](src/lib/personas.ts) and shared by the UI and the prompts.
 
-## Step 3 — Domain Focus
+## Architecture
 
-The candidate selects the relevant domain and competency focus.
+- **App**: [TanStack Start](https://tanstack.com/start) (React 19, file-based routing, server functions), Tailwind CSS 4, shadcn/ui primitives.
+- **Data & auth**: Supabase (Postgres with row-level security, email/password auth, private storage for resumes).
+- **AI**: Google Gemini via REST, JSON output validated with zod, with automatic model fallback.
+- **Voice**: the browser's Web Speech API — speech synthesis for the panel (a distinct voice per persona) and speech recognition for answers (Chrome and Edge). Typing always works.
+- **Hosting**: one Node service on Render serves the pages and the server functions.
 
-## Step 4 — AI Panel Plan
-
-EchoSphere dynamically proposes:
-
-- Competency weighting
-- Interviewer personas
-- Focus areas
-- Difficulty
-- Interview mode
-
-## Step 5 — Confirm
-
-The candidate reviews the generated configuration before proceeding.
-
----
-
-# 5. Environment Verification Gate
-
-Before entering the live interview, EchoSphere performs a readiness check.
-
-```mermaid
-flowchart TD
-    A["Camera + Microphone Handshake"]
-    B["Network Diagnostics"]
-    C["15s Acoustic Test"]
-    D{"Automated Evaluation"}
-
-    A --> B
-    B --> C
-    C --> D
-
-    D -->|PASS| E["READY"]
-    D -->|FAIL| F["ACTION REQUIRED"]
-
-    F --> A
+```
+src/
+  routes/                  pages (file-based routing)
+    index.tsx              landing page
+    auth.tsx               sign in / sign up
+    _authenticated/        signed-in pages: dashboard, start, interview, report
+  components/              brand UI (brand.tsx), start-flow pieces, shadcn/ui primitives
+  lib/
+    api/                   server functions called from the UI (*.functions.ts)
+    server/                server-only code: Gemini client, data access
+    personas.ts            the interview panel
+    speech.ts              browser voice in/out
+    types.ts               shapes shared by server and UI
+  integrations/supabase/   Supabase clients, auth middleware, database types
+supabase/migrations/       database schema
 ```
 
-### Verification areas
+### Data model
 
-| Check         | Purpose                               |
-| ------------- | ------------------------------------- |
-| Camera        | Access and video quality              |
-| Microphone    | Access and input level                |
-| Screen Share  | Sharing capability                    |
-| Network       | Backend reachability and latency      |
-| Acoustic Test | Voice quality and recording integrity |
+| Table | Purpose |
+| --- | --- |
+| `profiles` | One per user, created on sign-up. Resume summary and suggested targets. |
+| `interviews` | Company, role, difficulty, the AI plan and status. |
+| `interview_turns` | The ordered conversation: which persona asked what, and each answer. |
+| `reports` | Scores, evidence, disagreements, tips and roadmap. Written only by the server. |
 
----
+Every table is owned by one user and protected by row-level security. Server
+functions act as the signed-in user, so the same rules apply to them; only
+reports are written with the service role so candidates cannot edit their scores.
 
-# 6. Live Interview Environment
+## Local development
 
-The live room is the central experience of EchoSphere.
+Requirements: Node 22.12+ and a Supabase project.
 
-```mermaid
-flowchart TB
-    State["Interview State + Persona Timeline"]
-
-    State --> AI["Central AI Persona Surface"]
-
-    AI --> Question["Current Interview Question"]
-
-    Candidate["Floating Candidate PiP"] --> AI
-
-    Echo["Echo Ambient Voice Controller"] --> AI
-
-    AI <--> Workspace["Contextual Workspace"]
-
-    Workspace --> Conversation
-    Workspace --> Transcript
-    Workspace --> Notes
-    Workspace --> Whiteboard
-    Workspace --> Summary
-
-    Controls["Mic / Camera / Screen Share / End"] --> AI
-
-    Status["Connection / Recording / AI State / Timer"] --> AI
+```bash
+npm install
+cp .env.example .env      # then fill in the values
+npm run dev
 ```
 
-### Primary visual hierarchy
+### Database
 
-```text
-┌─────────────────────────────────────────────────────────────┐
-│ Persona Timeline                              Live Status   │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│                                                             │
-│                  AI INTERVIEWER                             │
-│                                                             │
-│                    Alex                                     │
-│              Technical Interviewer                          │
-│                                                             │
-│                                                             │
-│          Current interview question                         │
-│                                                             │
-│                                     ┌───────────────────┐   │
-│                                     │ Candidate PiP     │   │
-│                                     └───────────────────┘   │
-│                                                             │
-├─────────────────────────────────────────────────────────────┤
-│                 Echo Voice Controller                       │
-│                     Hey Echo                                │
-├─────────────────────────────────────────────────────────────┤
-│ Mic     Camera     Screen Share                  End        │
-└─────────────────────────────────────────────────────────────┘
-```
+Run [`supabase/migrations/20261215000000_init.sql`](supabase/migrations/20261215000000_init.sql)
+in the Supabase SQL Editor (or `supabase db push`). It is safe to run more than once.
 
-The contextual workspace should remain hidden or minimized until needed.
+In **Authentication → Sign In / Providers → Email**, either turn off _Confirm email_
+or configure an email provider so confirmation links are delivered.
 
----
+### Environment variables
 
-# 7. Persona Orchestration
+| Name | Where | Purpose |
+| --- | --- | --- |
+| `VITE_SUPABASE_URL` | build + browser | Supabase project URL |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | build + browser | Supabase publishable (anon) key |
+| `SUPABASE_URL` | server | Same URL, read at runtime |
+| `SUPABASE_PUBLISHABLE_KEY` | server | Same key, read at runtime |
+| `SUPABASE_SERVICE_ROLE_KEY` | server, secret | Writes reports |
+| `GEMINI_API_KEY` | server, secret | Gemini API key |
+| `GEMINI_MODEL` | server, optional | Overrides the default model |
 
-Only one AI persona should actively speak at a time.
+### Scripts
 
-```mermaid
-flowchart LR
-    Context["Interview Context"]
+| Command | Does |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` | Production build into `.output/` |
+| `npm start` | Runs the production build |
+| `npm run lint` | ESLint + Prettier checks |
+| `npm run format` | Formats the code |
 
-    Context --> Router{"Persona Router"}
+## Deploying to Render
 
-    Router --> Alex["Alex<br/>Technical"]
-    Router --> Maya["Maya<br/>Product"]
-    Router --> Daniel["Daniel<br/>Hiring"]
-    Router --> Sophia["Sophia<br/>Behavioral"]
-    Router --> Jordan["Jordan<br/>Role-play"]
+The repo includes a [`render.yaml`](render.yaml) blueprint.
 
-    Alex --> Next["Next Question"]
-    Maya --> Next
-    Daniel --> Next
-    Sophia --> Next
-    Jordan --> Next
-```
+1. In Render, choose **New → Blueprint** and select this repository.
+2. Fill in the environment variables listed above.
+3. Deploy. Render builds with `npm ci && npm run build` and starts with `npm start`.
 
-### Persona transition
-
-A persona handoff should feel like a continuous conversation.
-
-```text
-Alex
-Technical Interviewer
-
-        ↓
-   Context Handoff
-        ↓
-
-Maya
-Product Manager
-```
-
-Avoid hard screen transitions or abrupt persona changes.
-
----
-
-# 8. Echo Voice Interaction
-
-Echo is an ambient voice controller rather than a conventional chatbot.
-
-## State machine
-
-```mermaid
-stateDiagram-v2
-    [*] --> Idle
-
-    Idle --> Listening: "Hey Echo"
-    Listening --> Thinking: Intent Captured
-    Thinking --> Speaking: Action / Response Ready
-    Speaking --> Idle: Complete
-
-    Listening --> Idle: Cancel
-    Thinking --> Idle: Cancel
-```
-
-## Voice states
-
-| State     | UI                                     |
-| --------- | -------------------------------------- |
-| Idle      | Small Echo Orb + "Hey Echo"            |
-| Listening | Animated waveform + "Listening..."     |
-| Thinking  | Pulsing orb + "Thinking..."            |
-| Speaking  | AI waveform + "EchoSphere is speaking" |
-
----
-
-# 9. Voice-Controlled Interface
-
-Echo can control relevant interface surfaces.
-
-```mermaid
-sequenceDiagram
-    autonumber
-
-    actor C as Candidate
-    participant E as Echo Voice Runtime
-    participant O as Orchestration Layer
-    participant W as Context Workspace
-
-    C->>E: "Hey Echo, open the whiteboard."
-    E->>E: Detect wake word
-    E->>E: Extract intent
-
-    E->>O: OPEN_WHITEBOARD
-    O->>W: Expand Whiteboard
-    W-->>C: Whiteboard visible
-
-    C->>E: "Hey Echo, repeat the last constraint."
-    E->>O: REPEAT_QUESTION
-    O->>W: Retrieve active question context
-    E-->>C: Repeat specific constraint
-```
-
-### Supported actions
-
-```text
-OPEN_PANEL
-CLOSE_PANEL
-NAVIGATE
-
-OPEN_TRANSCRIPT
-OPEN_NOTES
-OPEN_WHITEBOARD
-
-REPEAT_QUESTION
-SHOW_PREVIOUS_QUESTION
-
-PAUSE_INTERVIEW
-RESUME_INTERVIEW
-
-START_INTERVIEW
-END_INTERVIEW
-
-SHOW_REPORT
-SHOW_ROADMAP
-START_PRACTICE
-```
-
----
-
-# 10. Contextual Workspace
-
-The workspace provides secondary interview context without permanently dominating the screen.
-
-```mermaid
-flowchart TD
-    Workspace["Context Workspace"]
-
-    Workspace --> Conversation["Conversation"]
-    Workspace --> Transcript["Transcript"]
-    Workspace --> Notes["Notes"]
-    Workspace --> Whiteboard["Whiteboard"]
-    Workspace --> Summary["Summary"]
-```
-
-### Conversation
-
-Live conversational context.
-
-### Transcript
-
-Full interview transcript.
-
-### Notes
-
-Candidate-created notes.
-
-### Whiteboard
-
-Supports:
-
-- Architecture diagrams
-- Claims
-- Open threads
-- Competencies
-
-### Summary
-
-Current interview observations.
-
----
-
-# 11. Evidence Capture
-
-EchoSphere continuously captures diagnostic artifacts throughout the session.
-
-```mermaid
-flowchart TD
-    subgraph Evidence["Captured Session Evidence"]
-        E1["Prosody / Cadence / Pitch"]
-        E2["Diarized Speech Transcript"]
-        E3["Whiteboard Architecture"]
-        E4["Interview Responses"]
-        E5["Interaction Context"]
-    end
-
-    Evidence --> Engine["Echo Inference Engine"]
-
-    Engine --> Scores["Persona Evaluation"]
-
-    Scores --> Alex["Alex<br/>88 / 100"]
-    Scores --> Maya["Maya<br/>61 / 100"]
-    Scores --> Daniel["Daniel<br/>79 / 100"]
-
-    Alex --> Analysis["Cross-Persona Analysis"]
-    Maya --> Analysis
-    Daniel --> Analysis
-```
-
----
-
-# 12. Cross-Persona Assessment
-
-Different personas evaluate different dimensions.
-
-```mermaid
-flowchart TD
-    Alex["Alex<br/>88 / 100<br/>Strong Scalability Logic"]
-    Maya["Maya<br/>61 / 100<br/>User Edge Cases Missed"]
-    Daniel["Daniel<br/>79 / 100<br/>Direct Communication"]
-
-    Alex --> Delta{"Discrepancy Analysis"}
-    Maya --> Delta
-    Daniel --> Delta
-
-    Delta -->|Delta > 20%| Disagreement["Panel Disagreement"]
-    Delta -->|Delta <= 20%| Consensus["Unified Evaluation"]
-
-    Disagreement --> Report["Comprehensive Interview Report"]
-    Consensus --> Report
-```
-
-### Example evaluation
-
-| Persona | Score | Primary observation        |
-| ------- | ----: | -------------------------- |
-| Alex    |    88 | Strong scalability logic   |
-| Maya    |    61 | Overlooked user edge cases |
-| Daniel  |    79 | Direct communication       |
-
-The discrepancy between these perspectives becomes useful assessment evidence rather than being averaged away.
-
----
-
-# 13. Assessment Pipeline
-
-```mermaid
-flowchart LR
-    Evidence["Session Evidence"]
-    Evidence --> Inference["AI Inference"]
-
-    Inference --> Competencies["Competency Scores"]
-    Inference --> PersonaScores["Persona Scores"]
-    Inference --> Confidence["Confidence"]
-
-    PersonaScores --> Disagreement["Panel Disagreement"]
-    Competencies --> Report["Evidence-Backed Report"]
-    Confidence --> Report
-    Disagreement --> Report
-
-    Report --> Roadmap["Targeted Improvement Roadmap"]
-```
-
----
-
-# 14. End-to-End System
-
-```mermaid
-flowchart TD
-    Start([Candidate Starts])
-
-    Start --> Intake["Candidate Intake"]
-    Intake --> Setup["Interview Configuration"]
-    Setup --> Dossier["Candidate Dossier"]
-    Dossier --> Diagnostics["Environment Diagnostics"]
-    Diagnostics --> Calibration["Voice Calibration"]
-    Calibration --> Gate{"Ready?"}
-
-    Gate -->|No| Fix["Resolve Issues"]
-    Fix --> Diagnostics
-
-    Gate -->|Yes| Room["Live Interview Room"]
-
-    Room --> Voice["Candidate Voice"]
-    Voice --> Context["Context Synthesis"]
-
-    Context --> Router["Persona Router"]
-    Router --> Persona["Active AI Persona"]
-    Persona --> Question["Adaptive Question"]
-
-    Question --> Voice
-
-    Room --> Evidence["Evidence Ledger"]
-    Voice --> Evidence
-    Room --> Workspace["Context Workspace"]
-
-    Evidence --> Inference["Inference Engine"]
-    Inference --> Assessment["Assessment"]
-
-    Assessment --> Report["Interview Report"]
-    Report --> Roadmap["Improvement Roadmap"]
-
-    Roadmap --> Setup
-
-    Report --> End([Session Complete])
-```
-
----
-
-# 15. Architecture Principles
-
-## Voice First
-
-Voice is the primary interaction method.
-
-Traditional controls remain available but secondary.
-
-## Context First
-
-Every question should be informed by:
-
-- Candidate context
-- Previous answers
-- Competency state
-- Persona perspective
-- Interview progress
-
-## Persona Specialization
-
-Each interviewer persona should have a clear evaluation responsibility.
-
-## Evidence First
-
-Scores should be backed by observable interview evidence.
-
-## Contextual UI
-
-The interface should reveal tools when needed instead of permanently exposing every surface.
-
-## Continuous Experience
-
-Moving between personas, questions, workspaces, and assessment states should feel like moving through one intelligent environment.
-
----
-
-# 16. Design North Star
-
-> ## EchoSphere should feel like one continuous intelligent interview.
-
-The candidate should always feel that:
-
-**EchoSphere is listening.**
-
-**EchoSphere understands the interview context.**
-
-**EchoSphere adapts to the candidate's answers.**
-
-**EchoSphere can navigate the environment.**
-
-**Every answer changes what happens next.**
-
----
-
-## Final System Model
-
-```mermaid
-mindmap
-    root((EchoSphere))
-        Voice
-            Wake Word
-            Listening
-            Thinking
-            Speaking
-            Voice Commands
-        Intelligence
-            Context Synthesis
-            Persona Router
-            Question Generation
-            Evidence Inference
-        Personas
-            Alex
-            Maya
-            Daniel
-            Sophia
-            Jordan
-        Workspace
-            Conversation
-            Transcript
-            Notes
-            Whiteboard
-            Summary
-        Evidence
-            Voice
-            Transcript
-            Whiteboard
-            Responses
-        Assessment
-            Competencies
-            Persona Scores
-            Confidence
-            Disagreement
-        Outcomes
-            Report
-            Improvement Plan
-            Roadmap
-```
-
-> **EchoSphere is not a dashboard with an AI assistant attached.**
->
-> **It is an AI interview environment in which the assistant, interviewers, evidence, workspace, and assessment operate as one system.**
+The `VITE_` values are baked into the browser bundle at build time, so redeploy after changing them.
