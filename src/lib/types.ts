@@ -82,3 +82,17 @@ export type Report = {
   roadmap: { title: string; detail: string; timeframe: string }[];
   transcript: Turn[];
 };
+
+/** Live media the interview room may use. Every part is optional. */
+export type RoomMedia = {
+  /** Video avatars for the panel (Anam): one shared avatar, or one per panelist. */
+  avatar: "shared" | "per-persona" | null;
+  /** Candidate camera + microphone channel (Agora RTC). */
+  rtc: { appId: string; channel: string; uid: number; token: string } | null;
+  /** Server-side speech-to-text of the candidate's answers (Agora). */
+  transcription: boolean;
+};
+
+export type AvatarSession = { sessionToken: string; maxSessionSeconds: number };
+
+export type TranscriptionAgent = { agentId: string; botUid: number };
