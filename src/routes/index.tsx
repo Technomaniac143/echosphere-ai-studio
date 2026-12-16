@@ -140,7 +140,7 @@ function LandingPage() {
               </div>
               <div className="grid grid-cols-5 gap-2">
                 {PERSONA_LIST.map((p, i) => (
-                  <PersonaTile key={p.id} persona={p.id} active={i === 0} />
+                  <PersonaTile key={p.id} persona={p.id} active={i === 0} dark />
                 ))}
               </div>
             </div>

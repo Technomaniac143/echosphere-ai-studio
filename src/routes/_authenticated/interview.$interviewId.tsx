@@ -50,7 +50,7 @@ function InterviewPage() {
   if (query.isPending) {
     return (
       <Shell>
-        <p className="flex items-center gap-2 text-white/70">
+        <p className="flex items-center gap-2 text-muted-foreground">
           <Loader2 className="size-4 animate-spin" /> Preparing your interview room…
         </p>
       </Shell>
@@ -73,7 +73,7 @@ function InterviewPage() {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="grid min-h-screen place-items-center bg-[#16141f] p-6 text-white">
+    <main className="grid min-h-screen place-items-center bg-[#f7f4fb] p-6 text-foreground">
       {children}
     </main>
   );
@@ -286,7 +286,7 @@ function Room({ interview }: { interview: InterviewDetail }) {
               </Link>
             )}
             <Link to="/dashboard">
-              <Button variant="outline" className={cn(outlineButton, "text-white")}>
+              <Button variant="outline" className={outlineButton}>
                 Dashboard
               </Button>
             </Link>
@@ -297,14 +297,14 @@ function Room({ interview }: { interview: InterviewDetail }) {
   }
 
   return (
-    <main className="flex min-h-screen flex-col bg-[#16141f] text-white">
-      <header className="flex h-16 items-center justify-between border-b border-white/10 px-5 md:px-8">
-        <Logo dark />
+    <main className="flex min-h-screen flex-col bg-[#f7f4fb] text-foreground">
+      <header className="flex h-16 items-center justify-between border-b border-foreground/15 bg-background px-5 md:px-8">
+        <Logo />
         <div className="hidden text-center md:block">
           <p className="text-sm font-semibold">
             {interview.role} · {interview.company}
           </p>
-          <p className="font-mono text-[10px] uppercase tracking-widest text-white/55">
+          <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
             Question {Math.max(asked, 1)} of {interview.questionCount} · {interview.difficulty}
           </p>
         </div>
@@ -335,9 +335,9 @@ function Room({ interview }: { interview: InterviewDetail }) {
         </div>
       </header>
 
-      <div className="h-1 bg-white/10">
+      <div className="h-1 bg-foreground/10">
         <div
-          className="h-full bg-highlight transition-all"
+          className="h-full bg-brand transition-all"
           style={{ width: `${Math.min(100, (asked / interview.questionCount) * 100)}%` }}
         />
       </div>
@@ -345,13 +345,17 @@ function Room({ interview }: { interview: InterviewDetail }) {
       <div className="flex flex-1">
         <section className="flex flex-1 flex-col items-center justify-center px-5 py-10">
           <div className="w-full max-w-3xl">
-            <div className="mb-4 flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-white/65">
+            <div className="mb-4 flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
               <span>Live adaptive panel</span>
               <span className="flex items-center gap-2">
                 <i
                   className={cn(
                     "size-2 rounded-full",
-                    phase === "speaking" ? "bg-brand" : listening ? "bg-highlight" : "bg-white/40",
+                    phase === "speaking"
+                      ? "bg-brand"
+                      : listening
+                        ? "bg-highlight"
+                        : "bg-foreground/30",
                   )}
                 />
                 {phase === "speaking"
@@ -368,7 +372,7 @@ function Room({ interview }: { interview: InterviewDetail }) {
               </span>
             </div>
 
-            <div className="relative border border-white/20 bg-[#20192a] p-5 shadow-[10px_10px_0_#f2dc47] md:p-8">
+            <div className="relative border border-foreground/15 bg-white p-5 shadow-[10px_10px_0_#f2dc47] md:p-8">
               {media.state.rtcEnabled && (
                 <SelfView
                   viewRef={media.selfViewRef}
@@ -388,13 +392,13 @@ function Room({ interview }: { interview: InterviewDetail }) {
                   focus={focus}
                 />
               ) : (
-                <div className="flex min-h-16 items-center gap-4 border-b border-white/10 pb-5">
+                <div className="flex min-h-16 items-center gap-4 border-b border-foreground/10 pb-5">
                   <EchoOrb mode={orbMode} />
                   <div className={cn(media.state.rtcEnabled && "pr-36 sm:pr-48")}>
-                    <p className="font-mono text-[10px] uppercase tracking-widest text-[#cbbddd]">
+                    <p className="font-mono text-[10px] uppercase tracking-widest text-brand">
                       {persona.name} · {persona.title}
                     </p>
-                    <p className="mt-1 text-sm text-white/60">{focus}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{focus}</p>
                   </div>
                 </div>
               )}
@@ -416,11 +420,11 @@ function Room({ interview }: { interview: InterviewDetail }) {
                     }}
                   />
                 ) : phase === "thinking" && !current ? (
-                  <p className="flex items-center gap-3 text-xl text-white/70">
+                  <p className="flex items-center gap-3 text-xl text-muted-foreground">
                     <Loader2 className="animate-spin" /> Your panel is joining…
                   </p>
                 ) : phase === "finishing" ? (
-                  <p className="flex items-center gap-3 text-xl text-white/80">
+                  <p className="flex items-center gap-3 text-xl text-muted-foreground">
                     <Loader2 className="animate-spin" /> The panel is writing your report…
                   </p>
                 ) : (
@@ -450,7 +454,7 @@ function Room({ interview }: { interview: InterviewDetail }) {
               <div className="mt-8">
                 <label
                   htmlFor="answer"
-                  className="font-mono text-[10px] uppercase tracking-widest text-white/55"
+                  className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground"
                 >
                   Your answer {listening && "· speak naturally, edit before sending if needed"}
                 </label>
@@ -471,7 +475,7 @@ function Room({ interview }: { interview: InterviewDetail }) {
                         : "Type your answer here…"
                       : ""
                   }
-                  className="mt-2 w-full resize-none border border-white/20 bg-white/5 p-4 text-base text-white outline-none placeholder:text-white/35 focus:border-highlight disabled:opacity-50"
+                  className="mt-2 w-full resize-none border border-foreground/20 bg-white p-4 text-base text-foreground outline-none placeholder:text-muted-foreground/70 focus:border-brand disabled:opacity-50"
                 />
                 <div className="mt-3 flex items-center justify-between gap-3">
                   <Button
@@ -483,7 +487,7 @@ function Room({ interview }: { interview: InterviewDetail }) {
                       "rounded-none",
                       listening
                         ? "bg-highlight text-highlight-foreground hover:bg-highlight/90"
-                        : "bg-white/10 hover:bg-white/20",
+                        : "border border-foreground/20 bg-white text-foreground hover:bg-foreground/5",
                     )}
                   >
                     {listening ? <Mic /> : <MicOff />}
@@ -493,12 +497,12 @@ function Room({ interview }: { interview: InterviewDetail }) {
                     <button
                       type="button"
                       onClick={hush}
-                      className="text-xs text-white/60 underline-offset-4 hover:text-white hover:underline"
+                      className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                     >
                       Skip to my answer
                     </button>
                   ) : (
-                    <span className="hidden text-xs text-white/45 sm:block">
+                    <span className="hidden text-xs text-muted-foreground sm:block">
                       Ctrl + Enter to send
                     </span>
                   )}
@@ -517,7 +521,7 @@ function Room({ interview }: { interview: InterviewDetail }) {
             {error && (
               <div className="mt-5 text-foreground">
                 <ErrorNote>
-                  <span className="text-white">{error}</span>
+                  <span>{error}</span>
                 </ErrorNote>
               </div>
             )}
@@ -525,8 +529,8 @@ function Room({ interview }: { interview: InterviewDetail }) {
         </section>
 
         {showHistory && (
-          <aside className="hidden w-96 shrink-0 overflow-y-auto border-l border-white/10 bg-[#1b1724] p-5 lg:block">
-            <p className="font-mono text-[10px] uppercase tracking-widest text-white/55">
+          <aside className="hidden w-96 shrink-0 overflow-y-auto border-l border-foreground/15 bg-white p-5 lg:block">
+            <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
               Conversation · {answeredCount} answers
             </p>
             <ol className="mt-4 space-y-4">
@@ -535,12 +539,12 @@ function Room({ interview }: { interview: InterviewDetail }) {
                   <p
                     className={cn(
                       "font-mono text-[9px] uppercase tracking-widest",
-                      t.speaker === "panel" ? "text-highlight" : "text-white/50",
+                      t.speaker === "panel" ? "text-brand" : "text-muted-foreground",
                     )}
                   >
                     {t.speaker === "panel" ? PERSONAS[t.persona ?? "alex"].name : "You"}
                   </p>
-                  <p className="mt-1 text-sm leading-6 text-white/85">{t.content}</p>
+                  <p className="mt-1 text-sm leading-6 text-foreground/85">{t.content}</p>
                 </li>
               ))}
             </ol>
@@ -549,7 +553,7 @@ function Room({ interview }: { interview: InterviewDetail }) {
       </div>
 
       {confirmEnd && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-5">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-foreground/40 p-5">
           <div
             role="dialog"
             aria-modal
@@ -610,7 +614,7 @@ function Lobby({
           ? "Welcome back. Your panel is ready to pick up where you left off."
           : `Your ${interview.company} panel is ready.`}
       </p>
-      <p className="mt-3 text-sm text-white/60">
+      <p className="mt-3 text-sm text-muted-foreground">
         {live.rtcEnabled
           ? `${panelIntro} Answer by voice or by typing. Allow camera and microphone access when your browser asks.`
           : voice.listen
@@ -649,7 +653,9 @@ function IconToggle({
       onClick={onClick}
       className={cn(
         "grid size-9 place-items-center border [&_svg]:size-4",
-        active ? "border-white/40 bg-white/15" : "border-white/15 text-white/60",
+        active
+          ? "border-foreground bg-foreground text-background"
+          : "border-foreground/20 bg-white text-muted-foreground hover:text-foreground",
         disabled && "opacity-40",
       )}
     >

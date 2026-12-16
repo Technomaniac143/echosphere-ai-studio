@@ -32,7 +32,7 @@ export function AvatarStageView({
   const connecting = avatar.status === "connecting";
 
   return (
-    <div className="relative aspect-video w-full overflow-hidden border border-white/15 bg-[#120f19]">
+    <div className="relative aspect-video w-full overflow-hidden border border-foreground/15 bg-[#efe9f7]">
       <video
         id={AVATAR_VIDEO_ID}
         autoPlay
@@ -46,11 +46,11 @@ export function AvatarStageView({
       {!showingVideo && (
         <div className="absolute inset-0 grid place-items-center">
           <div className="flex flex-col items-center gap-4 text-center">
-            <span className="grid size-24 place-items-center rounded-full border border-white/20 bg-brand/30 text-4xl font-semibold">
+            <span className="grid size-24 place-items-center rounded-full bg-brand text-4xl font-semibold text-white shadow-[4px_4px_0_#f2dc47]">
               {p.initial}
             </span>
             {connecting ? (
-              <p className="flex items-center gap-2 text-sm text-white/70">
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="size-4 animate-spin" /> {p.name} is joining…
               </p>
             ) : (
@@ -60,12 +60,12 @@ export function AvatarStageView({
         </div>
       )}
 
-      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/70 to-transparent p-4">
+      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 border-t border-foreground/10 bg-white/90 px-4 py-3 backdrop-blur">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-widest text-[#cbbddd]">
+          <p className="font-mono text-[10px] uppercase tracking-widest text-brand">
             {p.name} · {p.title}
           </p>
-          {focus && <p className="mt-1 hidden text-xs text-white/65 sm:block">{focus}</p>}
+          {focus && <p className="mt-1 hidden text-xs text-muted-foreground sm:block">{focus}</p>}
         </div>
         {showingVideo && mode === "speaking" && <EchoOrb mode="speaking" small />}
       </div>
@@ -107,13 +107,13 @@ export function SelfView({
   return (
     <div
       className={cn(
-        "absolute right-3 top-3 z-10 aspect-video w-32 overflow-hidden border border-white/30 bg-[#1b1724] shadow-[4px_4px_0_rgba(0,0,0,.35)] sm:w-44",
+        "absolute right-3 top-3 z-10 aspect-video w-32 overflow-hidden border border-foreground/20 bg-white shadow-[4px_4px_0_rgba(25,18,35,.12)] sm:w-44",
         className,
       )}
     >
       <div ref={viewRef} className={cn("size-full", camera !== "on" && "hidden")} />
       {camera !== "on" && (
-        <div className="grid size-full place-items-center p-2 text-center text-[10px] leading-tight text-white/70">
+        <div className="grid size-full place-items-center p-2 text-center text-[10px] leading-tight text-muted-foreground">
           <span className="flex flex-col items-center gap-1">
             {camera === "pending" ? (
               <Loader2 className="size-4 animate-spin" />
@@ -124,7 +124,7 @@ export function SelfView({
           </span>
         </div>
       )}
-      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/55 px-2 py-1">
+      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between border-t border-foreground/10 bg-white/90 px-2 py-1">
         <span className="font-mono text-[9px] uppercase tracking-widest">You</span>
         <span className="flex items-center gap-1.5">
           <span
@@ -137,7 +137,7 @@ export function SelfView({
             }
             className={cn(
               "[&_svg]:size-3",
-              micLive ? "text-highlight" : micBlocked ? "text-red-300" : "text-white/60",
+              micLive ? "text-brand" : micBlocked ? "text-destructive" : "text-muted-foreground",
             )}
           >
             {micLive ? <Mic /> : <MicOff />}
@@ -148,7 +148,7 @@ export function SelfView({
               onClick={onToggleCamera}
               aria-label={camera === "on" ? "Turn camera off" : "Turn camera on"}
               title={camera === "on" ? "Turn camera off" : "Turn camera on"}
-              className="text-white/70 hover:text-white [&_svg]:size-3"
+              className="text-muted-foreground hover:text-foreground [&_svg]:size-3"
             >
               {camera === "on" ? <Video /> : <VideoOff />}
             </button>

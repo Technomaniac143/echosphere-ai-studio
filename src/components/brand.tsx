@@ -15,15 +15,9 @@ export const outlineButton =
 export const panel = "border border-foreground/15 bg-card shadow-[6px_6px_0_rgba(25,18,35,.09)]";
 export const pageBackground = "min-h-screen bg-[#f7f4fb] text-foreground";
 
-export function Logo({ dark = false }: { dark?: boolean }) {
+export function Logo() {
   return (
-    <Link
-      to="/"
-      className={cn(
-        "flex items-center gap-2 text-lg font-bold tracking-tight",
-        dark && "text-white",
-      )}
-    >
+    <Link to="/" className="flex items-center gap-2 text-lg font-bold tracking-tight">
       <span className="grid size-8 place-items-center bg-brand text-white shadow-[3px_3px_0_#f2dc47]">
         <Radio className="size-4" />
       </span>
@@ -90,14 +84,9 @@ export function SiteHeader({ children }: { children?: ReactNode }) {
   );
 }
 
-export function Eyebrow({ children, dark = false }: { children: ReactNode; dark?: boolean }) {
+export function Eyebrow({ children }: { children: ReactNode }) {
   return (
-    <div
-      className={cn(
-        "mb-4 flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[.18em]",
-        dark ? "text-[#bcb0c8]" : "text-brand",
-      )}
-    >
+    <div className="mb-4 flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[.18em] text-brand">
       <span className="h-px w-6 bg-current" />
       {children}
     </div>
@@ -135,7 +124,7 @@ export function EchoOrb({ mode = "idle", small = false }: { mode?: EchoMode; sma
 export function PersonaTile({
   persona,
   active = false,
-  dark = true,
+  dark = false,
   detail,
 }: {
   persona: PersonaId;
